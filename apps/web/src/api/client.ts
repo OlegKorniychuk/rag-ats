@@ -41,7 +41,14 @@ export async function apiFetch<T>(
   });
 
   if (!response.ok) {
-    if (response.status === 401 && path !== '/auth/login') {
+    // /auth/login: wrong credentials. /auth/me: the session probe, whose
+    // caller handles the 401; an anonymous visitor's probe must not clear
+    // the query cache under a public page.
+    if (
+      response.status === 401 &&
+      path !== '/auth/login' &&
+      path !== '/auth/me'
+    ) {
       unauthorizedHandler?.();
     }
     throw await toApiError(response);
