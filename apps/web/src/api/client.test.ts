@@ -147,5 +147,20 @@ describe('apiFetch', () => {
       await apiFetch('/auth/login', { method: 'POST' }).catch(() => {});
       expect(handler).not.toHaveBeenCalled();
     });
+
+    it('does not call the handler on a 401 for /auth/me', async () => {
+      // The session bootstrap probes /auth/me on every page load; an anonymous
+      // visitor's 401 must not clear the query cache under a public page.
+      const handler = vi.fn();
+      setUnauthorizedHandler(handler);
+      server.use(
+        http.get(
+          `${baseUrl}/auth/me`,
+          () => new HttpResponse(null, { status: 401 }),
+        ),
+      );
+      await apiFetch('/auth/me').catch(() => {});
+      expect(handler).not.toHaveBeenCalled();
+    });
   });
 });
