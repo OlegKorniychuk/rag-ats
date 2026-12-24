@@ -15,7 +15,9 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { QuoteBlock } from '../components/QuoteBlock';
+import { translateApiError } from '../lib/apiErrors';
 import { errorMessage } from '../lib/errors';
 import { formatDate } from '../lib/format';
 import { ImportanceChip } from './ImportanceChip';
@@ -27,8 +29,8 @@ import {
 } from './queries';
 
 const GROUPS = [
-  { basis: 'gap', title: 'Gaps to probe', chip: 'GAP' },
-  { basis: 'fact', title: 'Facts to verify', chip: 'FACT' },
+  { basis: 'gap', title: 'questions.gaps', chip: 'questions.chipGap' },
+  { basis: 'fact', title: 'questions.facts', chip: 'questions.chipFact' },
 ] as const satisfies readonly {
   basis: QuestionBasis;
   title: string;
@@ -42,6 +44,7 @@ function QuestionItem({
   question: InterviewQuestion;
   chip: string;
 }) {
+  const { t } = useTranslation();
   return (
     <Stack component="li" spacing={1} sx={{ listStyle: 'none' }}>
       <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
@@ -58,7 +61,7 @@ function QuestionItem({
       </Stack>
       <Typography variant="body2">{question.text}</Typography>
       <Typography variant="caption" color="text.secondary">
-        {`Checks: ${question.purpose}`}
+        {t('questions.checks', { purpose: question.purpose })}
       </Typography>
       {question.quotes.map((quote, index) => (
         <QuoteBlock key={index} quote={quote} />
@@ -98,6 +101,7 @@ function QuestionGroup({
 }
 
 function QuestionSetView({ set, stale }: { set: QuestionSet; stale: boolean }) {
+  const { t } = useTranslation();
   return (
     <Stack
       spacing={2}
@@ -107,13 +111,16 @@ function QuestionSetView({ set, stale }: { set: QuestionSet; stale: boolean }) {
       {GROUPS.map((group) => (
         <QuestionGroup
           key={group.basis}
-          title={group.title}
-          chip={group.chip}
+          title={t(group.title)}
+          chip={t(group.chip)}
           questions={set.questions.filter((q) => q.basis === group.basis)}
         />
       ))}
       <Typography variant="caption" color="text.secondary">
-        {`Generated ${formatDate(set.generatedAt)} · ${set.model}`}
+        {t('questions.generatedMeta', {
+          date: formatDate(set.generatedAt),
+          model: set.model,
+        })}
       </Typography>
     </Stack>
   );
@@ -129,6 +136,7 @@ export function QuestionsSection({
   applicationId,
   score,
 }: QuestionsSectionProps) {
+  const { t } = useTranslation();
   const query = useApplicationQuestions(applicationId);
   const generate = useGenerateQuestions(applicationId);
   const queryClient = useQueryClient();
@@ -151,10 +159,10 @@ export function QuestionsSection({
 
   const label =
     status === null
-      ? 'Generate questions'
+      ? t('questions.generate')
       : status === 'failed'
-        ? 'Retry'
-        : 'Regenerate';
+        ? t('common.retry')
+        : t('questions.regenerate');
   const button = (
     <Button
       variant="outlined"
@@ -170,12 +178,12 @@ export function QuestionsSection({
     <Stack spacing={2}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
         <Typography variant="h6" component="h3" sx={{ flex: 1 }}>
-          Interview questions
+          {t('questions.title')}
         </Typography>
         {scoreReady ? (
           button
         ) : (
-          <Tooltip title="Score the application first">
+          <Tooltip title={t('questions.scoreFirst')}>
             <span>{button}</span>
           </Tooltip>
         )}
@@ -188,13 +196,15 @@ export function QuestionsSection({
       {inFlight && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <CircularProgress size={18} />
-          <Typography variant="body2">Generating questions…</Typography>
+          <Typography variant="body2">{t('questions.generating')}</Typography>
         </Box>
       )}
 
       {status === 'failed' && (
         <Alert severity="error">
-          {questions?.error || 'Could not generate questions'}
+          {questions?.error
+            ? translateApiError(questions.error)
+            : t('questions.failed')}
         </Alert>
       )}
 
@@ -204,7 +214,7 @@ export function QuestionsSection({
 
       {questions?.stale && questions.result && !inFlight && (
         <Typography variant="body2" color="warning.main">
-          Outdated: the CV, requirements or score changed
+          {t('questions.outdated')}
         </Typography>
       )}
 

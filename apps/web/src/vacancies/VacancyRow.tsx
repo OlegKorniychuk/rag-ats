@@ -11,8 +11,10 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import EditIcon from '@mui/icons-material/Edit';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
+import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 import { ApiError } from '../api/client';
+import { translateApiErrors } from '../lib/apiErrors';
 import { formatDate } from '../lib/format';
 import { useUpdateVacancy } from './queries';
 
@@ -23,6 +25,7 @@ interface VacancyRowProps {
 }
 
 export function VacancyRow({ vacancy, onNotify, onEdit }: VacancyRowProps) {
+  const { t } = useTranslation();
   const updateVacancy = useUpdateVacancy();
   const isOpen = vacancy.status === 'open';
 
@@ -30,9 +33,9 @@ export function VacancyRow({ vacancy, onNotify, onEdit }: VacancyRowProps) {
     const link = `${window.location.origin}/apply/${vacancy.applyToken}`;
     try {
       await navigator.clipboard.writeText(link);
-      onNotify('Apply link copied');
+      onNotify(t('vacancies.linkCopied'));
     } catch {
-      onNotify('Could not copy link');
+      onNotify(t('vacancies.linkCopyFailed'));
     }
   };
 
@@ -43,21 +46,25 @@ export function VacancyRow({ vacancy, onNotify, onEdit }: VacancyRowProps) {
       {
         onSuccess: () =>
           onNotify(
-            nextStatus === 'closed' ? 'Vacancy closed' : 'Vacancy reopened',
+            nextStatus === 'closed'
+              ? t('vacancies.closedToast')
+              : t('vacancies.reopenedToast'),
           ),
         onError: (error) =>
           onNotify(
             error instanceof ApiError
-              ? error.messages.join(', ')
-              : 'Something went wrong',
+              ? translateApiErrors(error.messages)
+              : t('errors.somethingWentWrong'),
           ),
       },
     );
   };
 
   const toggleLabel = isOpen
-    ? `Close ${vacancy.title}`
-    : `Reopen ${vacancy.title}`;
+    ? t('vacancies.closeVacancy', { title: vacancy.title })
+    : t('vacancies.reopenVacancy', { title: vacancy.title });
+  const editLabel = t('vacancies.editVacancy', { title: vacancy.title });
+  const copyLabel = t('vacancies.copyLink', { title: vacancy.title });
 
   return (
     <TableRow>
@@ -69,25 +76,19 @@ export function VacancyRow({ vacancy, onNotify, onEdit }: VacancyRowProps) {
       <TableCell>
         <Chip
           size="small"
-          label={vacancy.status}
+          label={t(`vacancies.status.${vacancy.status}`)}
           color={isOpen ? 'success' : 'default'}
         />
       </TableCell>
       <TableCell>{formatDate(vacancy.createdAt)}</TableCell>
       <TableCell align="right">
-        <Tooltip title={`Edit ${vacancy.title}`}>
-          <IconButton
-            aria-label={`Edit ${vacancy.title}`}
-            onClick={() => onEdit(vacancy)}
-          >
+        <Tooltip title={editLabel}>
+          <IconButton aria-label={editLabel} onClick={() => onEdit(vacancy)}>
             <EditIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title={`Copy apply link for ${vacancy.title}`}>
-          <IconButton
-            aria-label={`Copy apply link for ${vacancy.title}`}
-            onClick={handleCopyLink}
-          >
+        <Tooltip title={copyLabel}>
+          <IconButton aria-label={copyLabel} onClick={handleCopyLink}>
             <ContentCopyIcon fontSize="small" />
           </IconButton>
         </Tooltip>

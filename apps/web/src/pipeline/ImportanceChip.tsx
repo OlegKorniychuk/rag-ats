@@ -1,20 +1,17 @@
 import { Chip } from '@mui/material';
 import type { CriterionImportance } from '@rag-ats/shared';
-
-const IMPORTANCE_LABELS = {
-  must: 'Must',
-  nice: 'Nice to have',
-} satisfies Record<CriterionImportance, string>;
+import { useTranslation } from 'react-i18next';
 
 export function ImportanceChip({
   importance,
 }: {
   importance: CriterionImportance;
 }) {
+  const { t } = useTranslation();
   return (
     <Chip
       size="small"
-      label={IMPORTANCE_LABELS[importance]}
+      label={t(`pipeline.importance.${importance}`)}
       color={importance === 'must' ? 'primary' : 'default'}
       variant={importance === 'must' ? 'filled' : 'outlined'}
     />

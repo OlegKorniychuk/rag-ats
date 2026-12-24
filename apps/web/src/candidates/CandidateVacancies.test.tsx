@@ -11,7 +11,7 @@ import type {
 } from '@rag-ats/shared';
 import { server } from '../test/server';
 import { CandidateVacancies } from './CandidateVacancies';
-import { ADDED_FROM_POOL_LABEL as ADDED } from './AddedFromPoolIcon';
+const ADDED = 'Added from the candidate pool';
 
 const baseUrl = 'http://localhost:3000';
 

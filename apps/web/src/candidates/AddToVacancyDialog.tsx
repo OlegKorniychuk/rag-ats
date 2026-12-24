@@ -17,6 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '../components/QueryErrorAlert';
 import { errorMessage } from '../lib/errors';
 import { useVacancies } from '../vacancies/queries';
@@ -53,6 +54,7 @@ function AddToVacancyForm({
   onClose,
   onAdded,
 }: AddToVacancyFormProps) {
+  const { t } = useTranslation();
   const [vacancyId, setVacancyId] = useState('');
   const vacancies = useVacancies();
   const applications = useCandidateApplications(candidateId);
@@ -84,15 +86,22 @@ function AddToVacancyForm({
 
   let body;
   if (loadError) {
-    body = <QueryErrorAlert error={loadError} what="vacancies" />;
+    body = (
+      <QueryErrorAlert error={loadError} what={t('errors.what.vacancies')} />
+    );
   } else if (isLoading) {
-    body = <CircularProgress size={24} aria-label="Loading vacancies" />;
+    body = (
+      <CircularProgress
+        size={24}
+        aria-label={t('candidate.loadingVacancies')}
+      />
+    );
   } else if (openVacancies.length === 0) {
     body = (
       <Typography>
-        You have no open vacancies to add this candidate to.{' '}
+        {t('candidate.addDialog.noOpen')}{' '}
         <Link component={RouterLink} to="/vacancies">
-          Go to vacancies
+          {t('candidate.addDialog.goToVacancies')}
         </Link>
       </Typography>
     );
@@ -104,7 +113,7 @@ function AddToVacancyForm({
         )}
         <TextField
           select
-          label="Vacancy"
+          label={t('candidate.addDialog.vacancy')}
           value={selected?.id ?? ''}
           onChange={(event) => handleChange(event.target.value)}
         >
@@ -117,7 +126,9 @@ function AddToVacancyForm({
               <ListItemText
                 primary={vacancy.title}
                 secondary={
-                  alreadyAdded.has(vacancy.id) ? 'Already added' : undefined
+                  alreadyAdded.has(vacancy.id)
+                    ? t('candidate.addDialog.alreadyAdded')
+                    : undefined
                 }
               />
             </MenuItem>
@@ -131,13 +142,13 @@ function AddToVacancyForm({
 
   return (
     <Box component="form" onSubmit={handleSubmit} noValidate>
-      <DialogTitle>Add to vacancy</DialogTitle>
+      <DialogTitle>{t('candidate.addDialog.title')}</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1 }}>{body}</Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={add.isPending}>
-          {canSubmit ? 'Cancel' : 'Close'}
+          {canSubmit ? t('common.cancel') : t('common.close')}
         </Button>
         {canSubmit && (
           <Button
@@ -145,7 +156,7 @@ function AddToVacancyForm({
             variant="contained"
             disabled={!selected || add.isPending}
           >
-            {add.isPending ? 'Adding…' : 'Add'}
+            {add.isPending ? t('common.adding') : t('common.add')}
           </Button>
         )}
       </DialogActions>

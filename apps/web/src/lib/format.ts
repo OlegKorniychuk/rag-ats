@@ -1,7 +1,7 @@
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-});
+import { currentLanguage } from '../i18n';
 
 export function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
+  return new Intl.DateTimeFormat(currentLanguage(), {
+    dateStyle: 'medium',
+  }).format(new Date(iso));
 }

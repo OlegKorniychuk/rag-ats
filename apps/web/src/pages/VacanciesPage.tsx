@@ -13,6 +13,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { PageLoader } from '../components/PageLoader';
 import { QueryErrorAlert } from '../components/QueryErrorAlert';
 import { useVacancies } from '../vacancies/queries';
@@ -26,6 +27,7 @@ interface DialogState {
 }
 
 export function VacanciesPage() {
+  const { t } = useTranslation();
   const { data, isPending, isError, error } = useVacancies();
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>({
@@ -50,18 +52,20 @@ export function VacanciesPage() {
         direction="row"
         sx={{ justifyContent: 'space-between', alignItems: 'center' }}
       >
-        <Typography variant="h4">Vacancies</Typography>
+        <Typography variant="h4">{t('vacancies.title')}</Typography>
         <Button variant="contained" onClick={openCreateDialog}>
-          New vacancy
+          {t('vacancies.new')}
         </Button>
       </Stack>
 
       {isPending && <PageLoader />}
 
-      {isError && <QueryErrorAlert error={error} what="vacancies" />}
+      {isError && (
+        <QueryErrorAlert error={error} what={t('errors.what.vacancies')} />
+      )}
 
       {!isPending && !isError && data?.length === 0 && (
-        <Typography>No vacancies yet</Typography>
+        <Typography>{t('vacancies.empty')}</Typography>
       )}
 
       {!isPending && !isError && data && data.length > 0 && (
@@ -69,10 +73,10 @@ export function VacanciesPage() {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Title</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Created</TableCell>
-                <TableCell align="right">Actions</TableCell>
+                <TableCell>{t('vacancies.colTitle')}</TableCell>
+                <TableCell>{t('vacancies.colStatus')}</TableCell>
+                <TableCell>{t('vacancies.colCreated')}</TableCell>
+                <TableCell align="right">{t('vacancies.colActions')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>

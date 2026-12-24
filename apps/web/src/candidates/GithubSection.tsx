@@ -10,15 +10,11 @@ import {
   Typography,
 } from '@mui/material';
 import type { GithubRepoSummary, GithubSummary } from '@rag-ats/shared';
+import { useTranslation } from 'react-i18next';
 import { formatDate } from '../lib/format';
 import { safeExternalUrl } from '../lib/safeUrl';
 
 const HEADING_ID = 'github-heading';
-
-const UNAVAILABLE_REASON = {
-  not_found: 'profile not found',
-  unavailable: 'GitHub could not be reached',
-} as const;
 
 function SafeLink({ href, children }: { href: string; children: string }) {
   const safeUrl = safeExternalUrl(href);
@@ -31,10 +27,11 @@ function SafeLink({ href, children }: { href: string; children: string }) {
 }
 
 function RepoItem({ repo }: { repo: GithubRepoSummary }) {
+  const { t } = useTranslation();
   const details = [
     repo.language,
     `★ ${repo.stars}`,
-    `pushed ${formatDate(repo.pushedAt)}`,
+    t('github.pushed', { date: formatDate(repo.pushedAt) }),
   ].filter(Boolean);
 
   return (
@@ -69,14 +66,12 @@ function RepoItem({ repo }: { repo: GithubRepoSummary }) {
 }
 
 export function GithubSection({ github }: { github: GithubSummary | null }) {
+  const { t } = useTranslation();
   if (!github) return null;
 
   if (github.status !== 'ok') {
     return (
-      <Alert severity="info">
-        GitHub data unavailable ({UNAVAILABLE_REASON[github.status]}) — the
-        profile was parsed from the CV only.
-      </Alert>
+      <Alert severity="info">{t(`github.unavailable.${github.status}`)}</Alert>
     );
   }
 
@@ -85,7 +80,7 @@ export function GithubSection({ github }: { github: GithubSummary | null }) {
       <Stack spacing={2}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'baseline' }}>
           <Typography id={HEADING_ID} variant="h6">
-            GitHub
+            {t('github.title')}
           </Typography>
           <SafeLink href={github.profileUrl}>{`@${github.username}`}</SafeLink>
         </Stack>
@@ -99,7 +94,7 @@ export function GithubSection({ github }: { github: GithubSummary | null }) {
         )}
 
         {github.repos.length === 0 ? (
-          <Typography color="text.secondary">No public repositories</Typography>
+          <Typography color="text.secondary">{t('github.noRepos')}</Typography>
         ) : (
           <List dense disablePadding>
             {github.repos.map((repo) => (

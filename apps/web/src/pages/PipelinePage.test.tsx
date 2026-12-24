@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { ApplicationWithCandidateResponse } from '@rag-ats/shared';
 import { server } from '../test/server';
 import { renderApp } from '../test/render';
-import { ADDED_FROM_POOL_LABEL as ADDED } from '../candidates/AddedFromPoolIcon';
+const ADDED = 'Added from the candidate pool';
 
 vi.mock('../pipeline/score', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../pipeline/score')>()),

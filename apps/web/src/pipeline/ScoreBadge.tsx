@@ -3,6 +3,8 @@ import type { ApplicationScore, ParseStatus } from '@rag-ats/shared';
 import { Chip, CircularProgress, Tooltip } from '@mui/material';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import HistoryIcon from '@mui/icons-material/History';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { isBlockedByFailedParse, isScoreInFlight, scoreBand } from './score';
 
 interface ScoreBadgeProps {
@@ -14,6 +16,7 @@ interface ScoreBadgeProps {
 }
 
 function describe(
+  t: TFunction,
   score: ApplicationScore,
   blocked: boolean,
 ): { label: string; aria: string } {
@@ -21,37 +24,41 @@ function describe(
   if (score.status === 'scored' && previous !== undefined) {
     return {
       label: String(previous),
-      aria: `Fit score ${previous} of 100${score.stale ? ' (outdated)' : ''}`,
+      aria: score.stale
+        ? t('score.ariaScoreOutdated', { score: previous })
+        : t('score.ariaScore', { score: previous }),
     };
   }
   if (score.status === 'failed' && previous !== undefined) {
     return {
       label: String(previous),
-      aria: `Fit score ${previous} of 100 (last rescore failed)`,
+      aria: t('score.ariaScoreRescoreFailed', { score: previous }),
     };
   }
   if (score.status === 'failed') {
-    return { label: 'Score failed', aria: 'Fit score failed' };
+    return { label: t('score.failed'), aria: t('score.ariaFailed') };
   }
   if (blocked) {
-    return {
-      label: 'Waiting for CV (parse failed)',
-      aria: 'Fit score: waiting for CV (parse failed)',
-    };
+    return { label: t('score.blocked'), aria: t('score.ariaBlocked') };
   }
-  const progress = score.waitingForParse ? 'Waiting for CV' : 'Scoring…';
   if (score.stale && previous !== undefined) {
     return {
       label: String(previous),
-      aria: `Fit score ${previous} of 100, updating (${progress.replace('…', '').toLowerCase()})`,
+      aria: score.waitingForParse
+        ? t('score.ariaUpdatingWaiting', { score: previous })
+        : t('score.ariaUpdatingScoring', { score: previous }),
     };
   }
-  return { label: progress, aria: `Fit score: ${progress}` };
+  const progress = score.waitingForParse
+    ? t('score.waitingForCv')
+    : t('score.scoring');
+  return { label: progress, aria: t('score.ariaProgress', { progress }) };
 }
 
 export function ScoreBadge({ score, parseStatus, onClick }: ScoreBadgeProps) {
+  const { t } = useTranslation();
   const blocked = isBlockedByFailedParse(score, parseStatus);
-  const { label, aria } = describe(score, blocked);
+  const { label, aria } = describe(t, score, blocked);
   const inFlight = isScoreInFlight(score) && !blocked;
   const previous = score.result?.overall;
   // Scored against older requirements and not being redone (a closed vacancy
@@ -88,9 +95,9 @@ export function ScoreBadge({ score, parseStatus, onClick }: ScoreBadgeProps) {
   ) : undefined;
 
   const tooltip = outdated
-    ? 'Outdated: scored against older requirements'
+    ? t('score.tooltipOutdated')
     : failedWithPrevious
-      ? 'Last rescore failed — showing the previous score'
+      ? t('score.tooltipRescoreFailed')
       : null;
   const withTooltip = (chip: ReactElement) =>
     tooltip ? <Tooltip title={tooltip}>{chip}</Tooltip> : chip;

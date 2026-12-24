@@ -301,6 +301,7 @@ Major versions (exact ones in `package-lock.json`):
 | Forms         | `react-hook-form` (+ `@hookform/resolvers`)        | 7 (5)        |
 | Validation    | `zod`                                              | 4            |
 | Drag-and-drop | `@dnd-kit/core`                                    | 6            |
+| i18n          | `i18next`, `react-i18next`                         | 27, 18       |
 | Testing       | `vitest`, `@testing-library/react`, `msw`, `jsdom` | 5, 16, 3, 29 |
 | Language      | `typescript`                                       | 6            |
 
@@ -317,11 +318,12 @@ react-router 7 and jsdom 29 (not the latest 8 / 30) because those majors require
 | `pipeline/`    | Kanban board: `PipelineBoard`/`PipelineColumn`/`ApplicationCard`, pure `board.ts` (grouping/drop resolution), `dragEnd.ts` (drag-end handler factory), `queries.ts` (optimistic stage mutation, polling, `useVacancyMatches`, `useAddMatch`), `MatchesDrawer.tsx` (step 8), `ScoreBadge`/`ScoreDrawer`/`RescoreBanner` and `score.ts` (fit score, step 4) |
 | `apply/`       | Public application form (`ApplicationForm.tsx`: name, email, links, PDF file picker) + its Zod schema                                                                                                                                                                                                                                                     |
 | `components/`  | Shared UI: `PageLoader`, `FullPageSpinner`, `QueryErrorAlert`, `NotFoundState`, `QuoteBlock` (CV/GitHub quote or snippet, optional clamp)                                                                                                                                                                                                                 |
-| `layout/`      | `AppLayout` — AppBar shell (Vacancies/Candidates nav, logout) wrapping authenticated routes                                                                                                                                                                                                                                                               |
+| `i18n/`        | Interface language: `en.ts` (source of the keys), `uk.ts` (typed `Translations`), `index.ts` (i18next init, `detectLanguage`/`setLanguage`), `LanguageSwitch`, `LocalizedThemeProvider` (MUI locale)                                                                                                                                                      |
+| `layout/`      | `AppLayout` — AppBar shell (Vacancies/Candidates nav, language switch, logout) wrapping authenticated routes; `PublicLayout` — language switch in a corner for the public routes                                                                                                                                                                          |
 | `pages/`       | One component per route: `LoginPage`, `RegisterPage`, `VacanciesPage`, `PipelinePage`, `CandidatesPage`, `CandidatePage`, `ApplyPage`, `NotFoundPage`                                                                                                                                                                                                     |
-| `lib/`         | `errors.ts` (`isNotFound`/`errorMessage`), `format.ts` (`formatDate`), `safeUrl.ts` (`safeExternalUrl`)                                                                                                                                                                                                                                                   |
+| `lib/`         | `errors.ts` (`isNotFound`/`errorMessage`), `apiErrors.ts` (API message → i18n key), `fieldError.ts` (translates Zod message keys), `format.ts` (`formatDate` in the current language), `safeUrl.ts` (`safeExternalUrl`)                                                                                                                                   |
 | `test/`        | Vitest/RTL/MSW harness: `render.tsx` (`renderApp`), `server.ts` (MSW server instance), `setup.ts` (global hooks/config)                                                                                                                                                                                                                                   |
-| _(root files)_ | `main.tsx` (entry/bootstrap), `router.tsx` (route table), `queryClient.ts` (`QueryClient` + retry policy), `theme.ts` (MUI theme — `createTheme()` default, uncustomized)                                                                                                                                                                                 |
+| _(root files)_ | `main.tsx` (entry/bootstrap), `router.tsx` (route table), `queryClient.ts` (`QueryClient` + retry policy), `theme.ts` (MUI theme — default, uncustomized, plus the MUI locale of the current language)                                                                                                                                                    |
 
 ### Routes
 
@@ -337,7 +339,7 @@ react-router 7 and jsdom 29 (not the latest 8 / 30) because those majors require
 | `/apply/:token`   | `ApplyPage`                    | none (public) | `GET /apply/:token`, `POST /apply/:token`                                                                                                                                                                                                                                             |
 | `*`               | `NotFoundPage`                 | none          | none                                                                                                                                                                                                                                                                                  |
 
-`RequireAuth` renders `AppLayout` (AppBar shell, calls `POST /auth/logout` on logout) around its child routes; `PublicOnly`/`RequireAuth` both show `FullPageSpinner` while session status is `loading`.
+`RequireAuth` renders `AppLayout` (AppBar shell, calls `POST /auth/logout` on logout) around its child routes; `/login`, `/register`, `/apply/:token` and `*` sit under `PublicLayout` (language switch only); `PublicOnly`/`RequireAuth` both show `FullPageSpinner` while session status is `loading`.
 
 ### Session & auth
 
@@ -461,6 +463,15 @@ React Hook Form + Zod (`@hookform/resolvers/zod`). Each schema is declared `sati
 - `NotFoundState` (`components/NotFoundState.tsx`) — inline "not found" alert + back link, shown when a detail query 404s; `lib/errors.ts`'s `isNotFound()` treats both `404` and `400` (malformed uuid path param) as "not found".
 - `NotFoundPage` (`pages/NotFoundPage.tsx`) — full route-level page for the `*` catch-all, distinct from `NotFoundState`.
 - The public apply page (`ApplyPage.tsx`) does **not** reuse these — it has its own inline wording for invalid/expired link, closed vacancy, and submission-success states, appropriate to its unauthenticated, standalone context.
+
+### Interface language
+
+English (default) and Ukrainian, web only; the API and the prompts are unchanged.
+
+- **Choice**: a saved choice (`localStorage` `rag-ats.language`), else the browser language (`uk*` → Ukrainian), else English. The EN/UK switch sits in the app bar and on the public pages; it also sets `<html lang>`, the MUI locale and the date format.
+- **Strings**: every UI string is a key in `i18n/en.ts`; `uk.ts` is typed against it (a missing key or Ukrainian plural form `_few`/`_many` fails `tsc`), and a test checks both files use the same placeholders. Zod schemas hold `validation.*` keys, translated where the field error renders.
+- **API messages** stay English in the API. `lib/apiErrors.ts` maps each known message (exceptions and the safe job errors stored on rows: `parseError`, score and questions `error`) to a key; an unknown one (e.g. a `class-validator` default) is shown as it came. A test reads `apps/api/src` and fails when a mapped message no longer exists there. Code that branches on a message (`ApplicationForm`, 409 `Vacancy is closed`) compares the raw English text.
+- **Not translated**: anything a model or applicant wrote — CV profile, criteria, score reasoning and rationale, interview questions, quotes. They stay in the language they were generated in (§12).
 
 ### Security notes
 
@@ -690,6 +701,7 @@ Search nDCG@10 0.810, Find matches P@10 1.0 (criteria) and 0.98 (whole_text); G4
 - **PDFs are stored in Postgres (`bytea`)**: simple and transactional, fine at thesis scale; not suited to large volumes (table/backup size, memory use since uploads are buffered in memory up to 5 MB).
 - **Every CV upload is kept**; an application has no link to the CV it was submitted with. Its score records the CV it was computed from (`application_scores.cv_document_id`), and scoring always uses the candidate's latest parsed CV.
 - **Interview questions are on demand and English only** (step 13): they need a `scored`, current fit score, are never generated automatically, and are not regenerated when the score changes (the set shows as outdated with Regenerate). They come from the score, so they inherit its blind spots; a `rag` score's citations may not map back to full-CV units, and then the prompt shows those criteria with no cited IDs. The gap rule (a gap targets a criterion below 50) and the fact/gap mix are measured by `questions-eval`, not enforced. Fact questions can quote a section heading, since the server checks that a cited unit exists, not that it supports the question; 5 of 30 eval sets exceeded the requested 8 questions in both runs (`docs/eval/interview-questions.md`). No editing, export or per-criterion regeneration.
+- **Only the interface is translated** (English/Ukrainian): score reasoning and rationale stay English (the scoring prompt asks for English, and changing it would invalidate the eval results), criteria follow the vacancy's language, the CV profile follows the CV's language, and API validation defaults (`class-validator`) stay English.
 - **Scanned/image-only CVs are rejected** (no OCR); the applicant must supply a text-based PDF.
 - **Parse quality is measured on a small set only**: Checkpoint A fixed the terse `experience`, duties-as-projects and roles-in-skills gaps and verified them on 8 hand-designed CVs (`docs/eval/checkpoint-a.md`). That cannot rule out overfitting; step 10's synthetic set re-checked parse success only (100/100), not field quality. The eval checks are substring-based (short terms like `Go` also match "MongoDB"), timings are not recorded, and `experience` is still one string per profile, not a per-role structure.
 - **GitHub rate limit**: unauthenticated GitHub calls are capped at 60 per hour per IP and a candidate costs up to 5, so roughly a dozen candidates per hour without `GITHUB_TOKEN`; beyond that the snapshot is `unavailable` until a reparse (the CV-based profile is unaffected). With a token the limit is 5,000 per hour.

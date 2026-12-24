@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Box, Button, Chip, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 
-const SOURCE_LABELS = {
-  cv: 'CV',
-  github: 'GitHub',
-} satisfies Record<'cv' | 'github', string>;
+const SOURCE_KEYS = {
+  cv: 'common.sourceCv',
+  github: 'common.sourceGithub',
+} as const satisfies Record<'cv' | 'github', string>;
 
 export const CLAMP_MIN_CHARS = 300;
 const CLAMP_LINES = 4;
@@ -16,6 +17,7 @@ interface QuoteBlockProps {
 }
 
 export function QuoteBlock({ quote, clamp = false }: QuoteBlockProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const clampable = clamp && quote.text.length > CLAMP_MIN_CHARS;
   const collapsed = clampable && !expanded;
@@ -35,7 +37,7 @@ export function QuoteBlock({ quote, clamp = false }: QuoteBlockProps) {
       <Chip
         size="small"
         variant="outlined"
-        label={SOURCE_LABELS[quote.source]}
+        label={t(SOURCE_KEYS[quote.source])}
         sx={{ mb: 0.5 }}
       />
       <Typography
@@ -60,7 +62,7 @@ export function QuoteBlock({ quote, clamp = false }: QuoteBlockProps) {
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? 'Show less' : 'Show more'}
+          {expanded ? t('common.showLess') : t('common.showMore')}
         </Button>
       )}
     </Box>

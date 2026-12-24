@@ -10,8 +10,11 @@ import {
   Typography,
 } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { submitApplication } from '../api/apply';
 import { ApiError } from '../api/client';
+import { translateApiErrors } from '../lib/apiErrors';
+import { fieldError } from '../lib/fieldError';
 import {
   applicationSchema,
   type ApplicationFormOutput,
@@ -39,6 +42,7 @@ export function ApplicationForm({
   onSubmitted,
   onClosed,
 }: ApplicationFormProps) {
+  const { t } = useTranslation();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -63,6 +67,7 @@ export function ApplicationForm({
       onSubmitted(values.name);
     } catch (error) {
       if (error instanceof ApiError) {
+        // compare the API's raw (English) message, before translation
         if (error.status === 409 && error.messages[0] === 'Vacancy is closed') {
           onClosed();
           return;
@@ -71,16 +76,16 @@ export function ApplicationForm({
           error.status === 409 &&
           error.messages[0] === 'Already applied to this vacancy'
         ) {
-          setFormError("You've already applied to this vacancy");
+          setFormError(t('apply.alreadyApplied'));
         } else if (error.status === 404) {
-          setFormError('This application link is invalid or has expired');
+          setFormError(t('apply.invalidLink'));
         } else if (error.status === 413) {
-          setFormError('CV must be 5 MB or smaller');
+          setFormError(t('validation.cvSize'));
         } else {
-          setFormError(error.message);
+          setFormError(translateApiErrors(error.messages));
         }
       } else {
-        setFormError('Could not reach the server');
+        setFormError(t('errors.couldNotReachServer'));
       }
     }
   });
@@ -90,28 +95,28 @@ export function ApplicationForm({
       <Stack spacing={2}>
         {formError && <Alert severity="error">{formError}</Alert>}
         <TextField
-          label="Name"
+          label={t('common.name')}
           error={!!errors.name}
-          helperText={errors.name?.message}
+          helperText={fieldError(t, errors.name?.message)}
           {...register('name')}
         />
         <TextField
-          label="Email"
+          label={t('common.email')}
           type="email"
           error={!!errors.email}
-          helperText={errors.email?.message}
+          helperText={fieldError(t, errors.email?.message)}
           {...register('email')}
         />
         <TextField
-          label="GitHub URL"
+          label={t('apply.githubUrl')}
           error={!!errors.githubUrl}
-          helperText={errors.githubUrl?.message}
+          helperText={fieldError(t, errors.githubUrl?.message)}
           {...register('githubUrl')}
         />
         <TextField
-          label="Portfolio URL"
+          label={t('apply.portfolioUrl')}
           error={!!errors.portfolioUrl}
-          helperText={errors.portfolioUrl?.message}
+          helperText={fieldError(t, errors.portfolioUrl?.message)}
           {...register('portfolioUrl')}
         />
         <Controller
@@ -121,7 +126,7 @@ export function ApplicationForm({
             <Box>
               <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
                 <Button component="label" variant="outlined">
-                  Upload CV (PDF)
+                  {t('apply.uploadCv')}
                   <input
                     type="file"
                     accept="application/pdf"
@@ -134,19 +139,19 @@ export function ApplicationForm({
                   />
                 </Button>
                 <Typography color="text.secondary">
-                  {field.value?.name ?? 'No file chosen'}
+                  {field.value?.name ?? t('apply.noFile')}
                 </Typography>
               </Stack>
               {errors.cv && (
                 <FormHelperText id="cv-error" error role="alert">
-                  {errors.cv.message}
+                  {fieldError(t, errors.cv.message)}
                 </FormHelperText>
               )}
             </Box>
           )}
         />
         <Button type="submit" variant="contained" disabled={isSubmitting}>
-          {isSubmitting ? 'Submitting…' : 'Submit application'}
+          {isSubmitting ? t('apply.submitting') : t('apply.submit')}
         </Button>
       </Stack>
     </Box>

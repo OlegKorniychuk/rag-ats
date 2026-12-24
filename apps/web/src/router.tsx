@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { PublicOnly } from './auth/PublicOnly';
 import { RequireAuth } from './auth/RequireAuth';
+import { PublicLayout } from './layout/PublicLayout';
 import { ApplyPage } from './pages/ApplyPage';
 import { CandidatePage } from './pages/CandidatePage';
 import { CandidatesPage } from './pages/CandidatesPage';
@@ -13,13 +14,6 @@ import { VacanciesPage } from './pages/VacanciesPage';
 
 export const routes: RouteObject[] = [
   {
-    element: <PublicOnly />,
-    children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-    ],
-  },
-  {
     element: <RequireAuth />,
     children: [
       { index: true, element: <Navigate to="/vacancies" replace /> },
@@ -29,8 +23,20 @@ export const routes: RouteObject[] = [
       { path: '/candidates/:id', element: <CandidatePage /> },
     ],
   },
-  { path: '/apply/:token', element: <ApplyPage /> },
-  { path: '*', element: <NotFoundPage /> },
+  {
+    element: <PublicLayout />,
+    children: [
+      {
+        element: <PublicOnly />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/register', element: <RegisterPage /> },
+        ],
+      },
+      { path: '/apply/:token', element: <ApplyPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
 ];
 
 export const router = createBrowserRouter(routes);

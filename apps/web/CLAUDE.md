@@ -24,8 +24,9 @@ pipeline/        kanban board (dnd-kit), score badge/drawer, rescore banner, Fin
 candidates/      pool + semantic search results, parse-status chip/polling, GitHub section
 apply/           public application form (PDF upload) + schema
 components/      shared UI (loaders, error alert, QuoteBlock, …)
-layout/          AppLayout (app bar, nav, logout)
-lib/             small helpers (errors, format, safeUrl)
+i18n/            interface language: en.ts (keys), uk.ts, i18next init, LanguageSwitch, MUI locale
+layout/          AppLayout (app bar, nav, language switch, logout), PublicLayout (switch on public pages)
+lib/             small helpers (errors, apiErrors, fieldError, format, safeUrl)
 test/            Vitest setup, MSW server, render helper with providers
 ```
 
@@ -37,6 +38,7 @@ Tests sit next to the code as `*.test.ts(x)`.
 - Types come from `@rag-ats/shared`; a contract change starts in `packages/shared/src/api.ts`.
 - Forms: React Hook Form + a Zod schema next to the form.
 - Polling, not push: `refetchInterval` while a parse or score is in flight (sdd §10).
+- UI strings go through `t()` with a key from `i18n/en.ts` plus its `uk.ts` translation (`tsc` fails on a missing one); Zod messages are `validation.*` keys. Model and applicant text is never translated. A new user-facing API message also needs an entry in `lib/apiErrors.ts` (sdd §10 "Interface language").
 - Model and applicant text renders as plain React text (no `dangerouslySetInnerHTML`); external links go through `safeUrl`.
 - File names: PascalCase for components, camelCase for modules (React convention, unlike the API's kebab-case).
 - Tests mock HTTP with MSW (`src/test/server.ts`); no real API calls.

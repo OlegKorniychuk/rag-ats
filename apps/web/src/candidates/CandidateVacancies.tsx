@@ -13,6 +13,7 @@ import type {
   CandidateApplicationResponse,
   ParseStatus,
 } from '@rag-ats/shared';
+import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '../components/QueryErrorAlert';
 import { stageLabel } from '../pipeline/board';
 import { ScoreBadge } from '../pipeline/ScoreBadge';
@@ -28,6 +29,7 @@ function VacancyRow({
   application: CandidateApplicationResponse;
   parseStatus: ParseStatus;
 }) {
+  const { t } = useTranslation();
   return (
     <ListItem
       disableGutters
@@ -44,7 +46,7 @@ function VacancyRow({
           {application.vacancyTitle}
         </Link>
         {application.vacancyStatus === 'closed' && (
-          <Chip label="Closed" size="small" variant="outlined" />
+          <Chip label={t('candidate.closed')} size="small" variant="outlined" />
         )}
         <Chip label={stageLabel(application.stage)} size="small" />
         {application.source === 'added' && <AddedFromPoolIcon />}
@@ -61,20 +63,27 @@ export function CandidateVacancies({
   candidateId: string;
   parseStatus: ParseStatus;
 }) {
+  const { t } = useTranslation();
   const applications = useCandidateApplications(candidateId);
 
   return (
     <Paper component="section" aria-labelledby={HEADING_ID} sx={{ p: 2 }}>
       <Typography id={HEADING_ID} variant="h6" gutterBottom>
-        Vacancies
+        {t('candidate.vacancies')}
       </Typography>
       {applications.isPending ? (
-        <CircularProgress size={24} aria-label="Loading vacancies" />
+        <CircularProgress
+          size={24}
+          aria-label={t('candidate.loadingVacancies')}
+        />
       ) : applications.isError ? (
-        <QueryErrorAlert error={applications.error} what="vacancies" />
+        <QueryErrorAlert
+          error={applications.error}
+          what={t('errors.what.vacancies')}
+        />
       ) : applications.data.length === 0 ? (
         <Typography color="text.secondary">
-          Not on any of your vacancies yet
+          {t('candidate.noVacancies')}
         </Typography>
       ) : (
         <List dense disablePadding>

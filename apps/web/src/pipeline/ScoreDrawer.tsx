@@ -4,7 +4,6 @@ import type {
   CriterionScore,
   RetrievedChunk,
   ScoreResult,
-  ScoringMode,
 } from '@rag-ats/shared';
 import {
   Alert,
@@ -22,19 +21,15 @@ import {
 import CloseIcon from '@mui/icons-material/Close';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { ApiError } from '../api/client';
+import { useTranslation } from 'react-i18next';
 import { QuoteBlock } from '../components/QuoteBlock';
+import { translateApiError } from '../lib/apiErrors';
 import { errorMessage } from '../lib/errors';
 import { formatDate } from '../lib/format';
 import { ImportanceChip } from './ImportanceChip';
 import { useRescoreApplication } from './queries';
 import { QuestionsSection } from './QuestionsSection';
 import { isScoreInFlight, scoreBand } from './score';
-
-const MODE_LABELS = {
-  full_text: 'Full text',
-  rag: 'RAG',
-} satisfies Record<ScoringMode, string>;
 
 function sortCriteria(criteria: readonly CriterionScore[]): CriterionScore[] {
   return [...criteria].sort((a, b) => {
@@ -44,6 +39,7 @@ function sortCriteria(criteria: readonly CriterionScore[]): CriterionScore[] {
 }
 
 function EvidencePanel({ chunks }: { chunks: readonly RetrievedChunk[] }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const panelId = useId();
 
@@ -56,7 +52,7 @@ function EvidencePanel({ chunks }: { chunks: readonly RetrievedChunk[] }) {
         onClick={() => setOpen((value) => !value)}
         startIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
       >
-        Evidence retrieved ({chunks.length})
+        {t('score.evidenceRetrieved', { count: chunks.length })}
       </Button>
       <Stack
         id={panelId}
@@ -65,7 +61,7 @@ function EvidencePanel({ chunks }: { chunks: readonly RetrievedChunk[] }) {
         sx={{ mt: 1, display: open ? 'flex' : 'none' }}
       >
         <Typography variant="caption" color="text.secondary">
-          Chunks this criterion was scored from
+          {t('score.chunksCaption')}
         </Typography>
         {chunks.map((chunk, index) => (
           <Stack key={index} spacing={0.5} sx={{ alignItems: 'flex-start' }}>
@@ -73,7 +69,9 @@ function EvidencePanel({ chunks }: { chunks: readonly RetrievedChunk[] }) {
               size="small"
               color="info"
               variant="outlined"
-              label={`${Math.round(chunk.similarity * 100)}% similar`}
+              label={t('score.similar', {
+                percent: Math.round(chunk.similarity * 100),
+              })}
             />
             <QuoteBlock quote={chunk} clamp />
           </Stack>
@@ -84,6 +82,7 @@ function EvidencePanel({ chunks }: { chunks: readonly RetrievedChunk[] }) {
 }
 
 function CriterionItem({ criterion }: { criterion: CriterionScore }) {
+  const { t } = useTranslation();
   return (
     <Stack component="li" spacing={1} sx={{ listStyle: 'none' }}>
       <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
@@ -97,7 +96,9 @@ function CriterionItem({ criterion }: { criterion: CriterionScore }) {
           variant="determinate"
           value={criterion.score}
           color={scoreBand(criterion.score)}
-          aria-label={`Score for ${criterion.criterion}`}
+          aria-label={t('score.ariaCriterion', {
+            criterion: criterion.criterion,
+          })}
           sx={{ flex: 1, height: 6, borderRadius: 3 }}
         />
         <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 28 }}>
@@ -116,6 +117,7 @@ function CriterionItem({ criterion }: { criterion: CriterionScore }) {
 }
 
 function ResultSection({ result }: { result: ScoreResult }) {
+  const { t } = useTranslation();
   const band = scoreBand(result.overall);
   return (
     <Stack spacing={2}>
@@ -125,11 +127,11 @@ function ResultSection({ result }: { result: ScoreResult }) {
             variant="h3"
             component="p"
             color={`${band}.main`}
-            aria-label={`Overall score ${result.overall} of 100`}
+            aria-label={t('score.ariaOverall', { score: result.overall })}
           >
             {result.overall}
           </Typography>
-          <Typography color="text.secondary">/ 100</Typography>
+          <Typography color="text.secondary">{t('score.outOf100')}</Typography>
         </Stack>
         <LinearProgress
           variant="determinate"
@@ -142,7 +144,7 @@ function ResultSection({ result }: { result: ScoreResult }) {
       <Typography>{result.rationale}</Typography>
       <Divider />
       <Typography variant="h6" component="h3">
-        Criteria
+        {t('score.criteria')}
       </Typography>
       <Stack component="ul" spacing={3} sx={{ m: 0, p: 0 }}>
         {sortCriteria(result.criteria).map((criterion) => (
@@ -150,7 +152,11 @@ function ResultSection({ result }: { result: ScoreResult }) {
         ))}
       </Stack>
       <Typography variant="caption" color="text.secondary">
-        {`Scored ${formatDate(result.scoredAt)} · ${result.model} · ${MODE_LABELS[result.mode]}`}
+        {t('score.scoredMeta', {
+          date: formatDate(result.scoredAt),
+          model: result.model,
+          mode: t(`score.mode.${result.mode}`),
+        })}
       </Typography>
     </Stack>
   );
@@ -169,6 +175,7 @@ function ScoreDrawerContent({
   application,
   onClose,
 }: ScoreDrawerContentProps) {
+  const { t } = useTranslation();
   const rescore = useRescoreApplication(vacancyId);
   const { score, candidate } = application;
   const inFlight = isScoreInFlight(score);
@@ -181,10 +188,10 @@ function ScoreDrawerContent({
             {candidate.name}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Fit for {vacancyTitle}
+            {t('score.fitFor', { title: vacancyTitle })}
           </Typography>
         </Stack>
-        <IconButton aria-label="Close score details" onClick={onClose}>
+        <IconButton aria-label={t('score.closeDetails')} onClick={onClose}>
           <CloseIcon />
         </IconButton>
       </Stack>
@@ -195,11 +202,11 @@ function ScoreDrawerContent({
           icon={<CircularProgress size={18} color="inherit" />}
         >
           {score.waitingForParse
-            ? 'Waiting for the CV to be parsed'
-            : 'Scoring in progress'}
+            ? t('score.waitingForParse')
+            : t('score.inProgress')}
           {score.stale && score.result && (
             <Typography variant="body2" sx={{ mt: 0.5 }}>
-              Showing the previous score; a new one is being computed.
+              {t('score.showingPreviousComputing')}
             </Typography>
           )}
         </Alert>
@@ -207,19 +214,19 @@ function ScoreDrawerContent({
 
       {score.status === 'failed' && (
         <Alert severity="error">
-          {score.error || 'Scoring failed'}
+          {score.error
+            ? translateApiError(score.error)
+            : t('score.scoringFailed')}
           {score.result && (
             <Typography variant="body2" sx={{ mt: 0.5 }}>
-              Showing the previous score.
+              {t('score.showingPrevious')}
             </Typography>
           )}
         </Alert>
       )}
 
       {score.status === 'scored' && score.stale && (
-        <Alert severity="warning">
-          This score is out of date. Rescore to refresh it.
-        </Alert>
+        <Alert severity="warning">{t('score.outOfDate')}</Alert>
       )}
 
       <Box>
@@ -228,16 +235,12 @@ function ScoreDrawerContent({
           disabled={inFlight || rescore.isPending}
           onClick={() => rescore.mutate(application.id)}
         >
-          Rescore
+          {t('score.rescore')}
         </Button>
       </Box>
 
       {rescore.isError && (
-        <Alert severity="error">
-          {rescore.error instanceof ApiError && rescore.error.status === 409
-            ? rescore.error.message
-            : errorMessage(rescore.error)}
-        </Alert>
+        <Alert severity="error">{errorMessage(rescore.error)}</Alert>
       )}
 
       {score.result && <ResultSection result={score.result} />}
