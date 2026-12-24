@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
 import { Button, Chip, Link, Snackbar, Stack, Typography } from '@mui/material';
 import PersonSearchIcon from '@mui/icons-material/PersonSearch';
+import { useTranslation } from 'react-i18next';
 import { NotFoundState } from '../components/NotFoundState';
 import { PageLoader } from '../components/PageLoader';
 import { QueryErrorAlert } from '../components/QueryErrorAlert';
@@ -14,6 +15,7 @@ import { useVacancyApplications } from '../pipeline/queries';
 import { useVacancy } from '../vacancies/queries';
 
 export function PipelinePage() {
+  const { t } = useTranslation();
   const { id = '' } = useParams();
   const vacancy = useVacancy(id);
   const applications = useVacancyApplications(id);
@@ -23,7 +25,7 @@ export function PipelinePage() {
 
   const backLink = (
     <Link component={RouterLink} to="/vacancies">
-      ← Vacancies
+      {t('nav.backToVacancies')}
     </Link>
   );
 
@@ -35,16 +37,19 @@ export function PipelinePage() {
     if (isNotFound(vacancy.error)) {
       return (
         <NotFoundState
-          title="Vacancy not found"
+          title={t('apiErrors.vacancyNotFound')}
           backTo="/vacancies"
-          backLabel="← Vacancies"
+          backLabel={t('nav.backToVacancies')}
         />
       );
     }
     return (
       <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
         {backLink}
-        <QueryErrorAlert error={vacancy.error} what="this vacancy" />
+        <QueryErrorAlert
+          error={vacancy.error}
+          what={t('errors.what.thisVacancy')}
+        />
       </Stack>
     );
   }
@@ -64,7 +69,7 @@ export function PipelinePage() {
         <Typography variant="h4">{vacancy.data.title}</Typography>
         <Chip
           size="small"
-          label={vacancy.data.status}
+          label={t(`vacancies.status.${vacancy.data.status}`)}
           color={isOpen ? 'success' : 'default'}
         />
         {isOpen && (
@@ -74,18 +79,21 @@ export function PipelinePage() {
             startIcon={<PersonSearchIcon />}
             onClick={() => setMatchesOpen(true)}
           >
-            Find matches
+            {t('pipeline.findMatches')}
           </Button>
         )}
       </Stack>
 
       {applications.isError && (
-        <QueryErrorAlert error={applications.error} what="applications" />
+        <QueryErrorAlert
+          error={applications.error}
+          what={t('errors.what.applications')}
+        />
       )}
 
       {applicationsData.length === 0 && !applications.isError && (
         <Typography color="text.secondary">
-          No applicants yet — share the apply link to get started
+          {t('pipeline.noApplicantsYet')}
         </Typography>
       )}
 
@@ -114,7 +122,7 @@ export function PipelinePage() {
           open={matchesOpen}
           onClose={() => setMatchesOpen(false)}
           onAdded={(name) =>
-            setSnackbarMessage(`Added ${name} — scoring started`)
+            setSnackbarMessage(t('pipeline.addedToast', { name }))
           }
         />
       )}

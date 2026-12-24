@@ -1,5 +1,6 @@
 import type { ApplicationScore, VacancyStatus } from '@rag-ats/shared';
 import { Alert } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { isStaleInFlight, isStaleSettled } from './score';
 
 interface RescoreBannerProps {
@@ -11,6 +12,7 @@ export function RescoreBanner({
   vacancyStatus,
   applications,
 }: RescoreBannerProps) {
+  const { t } = useTranslation();
   const rescoring = applications.filter((application) =>
     isStaleInFlight(application.score),
   ).length;
@@ -18,9 +20,7 @@ export function RescoreBanner({
   if (rescoring > 0) {
     return (
       <Alert severity="info">
-        {rescoring === 1
-          ? 'Re-scoring 1 applicant. Its previous score is greyed out until the new one is ready.'
-          : `Re-scoring ${rescoring} applicants. Their previous scores are greyed out until the new ones are ready.`}
+        {t('pipeline.rescoring', { count: rescoring })}
       </Alert>
     );
   }
@@ -29,12 +29,7 @@ export function RescoreBanner({
     vacancyStatus === 'closed' &&
     applications.some((application) => isStaleSettled(application.score))
   ) {
-    return (
-      <Alert severity="warning">
-        Scores are outdated: the requirements changed while the vacancy was
-        closed. Reopen the vacancy to re-score its applicants.
-      </Alert>
-    );
+    return <Alert severity="warning">{t('pipeline.outdatedClosed')}</Alert>;
   }
 
   return null;

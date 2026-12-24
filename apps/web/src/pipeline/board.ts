@@ -3,20 +3,21 @@ import type {
   ApplicationWithCandidateResponse,
 } from '@rag-ats/shared';
 
-const STAGE_LABELS = {
-  applied: 'Applied',
-  screened: 'Screened',
-  interview: 'Interview',
-  rejected: 'Rejected',
-  hired: 'Hired',
-} satisfies Record<ApplicationStage, string>;
+import { i18n } from '../i18n';
 
+const STAGE_IDS = [
+  'applied',
+  'screened',
+  'interview',
+  'rejected',
+  'hired',
+] as const satisfies readonly ApplicationStage[];
+
+/** The stage's name in the current language; call it at render time. */
 export const stageLabel = (stage: ApplicationStage): string =>
-  STAGE_LABELS[stage];
+  i18n.t(`pipeline.stage.${stage}`);
 
-export const STAGES = (Object.keys(STAGE_LABELS) as ApplicationStage[]).map(
-  (id) => ({ id, label: STAGE_LABELS[id] }),
-);
+export const STAGES = STAGE_IDS.map((id) => ({ id }));
 
 export type Stage = (typeof STAGES)[number];
 

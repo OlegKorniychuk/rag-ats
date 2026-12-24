@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
+import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import { PageLoader } from '../components/PageLoader';
 import { QueryErrorAlert } from '../components/QueryErrorAlert';
@@ -25,6 +26,7 @@ import { ParseStatusChip } from '../candidates/ParseStatusChip';
 const MAX_VISIBLE_SKILLS = 5;
 
 export function CandidatesPage() {
+  const { t } = useTranslation();
   const { data, isPending, isError, error } = useCandidates();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') ?? '';
@@ -49,7 +51,9 @@ export function CandidatesPage() {
   };
 
   const countText =
-    !query && data && data.length > 0 ? `${data.length} candidates` : undefined;
+    !query && data && data.length > 0
+      ? t('candidates.count', { count: data.length })
+      : undefined;
 
   return (
     <Stack spacing={3}>
@@ -57,7 +61,7 @@ export function CandidatesPage() {
         direction="row"
         sx={{ justifyContent: 'space-between', alignItems: 'center' }}
       >
-        <Typography variant="h4">Candidates</Typography>
+        <Typography variant="h4">{t('candidates.title')}</Typography>
         {countText && (
           <Typography color="text.secondary">{countText}</Typography>
         )}
@@ -65,8 +69,8 @@ export function CandidatesPage() {
 
       <form role="search" onSubmit={handleSubmit}>
         <TextField
-          label="Search candidates"
-          placeholder="e.g. backend engineer with Kafka and Kubernetes"
+          label={t('candidates.search')}
+          placeholder={t('candidates.searchPlaceholder')}
           type="search"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -89,10 +93,12 @@ export function CandidatesPage() {
 
       {!query && isPending && <PageLoader />}
 
-      {!query && isError && <QueryErrorAlert error={error} what="candidates" />}
+      {!query && isError && (
+        <QueryErrorAlert error={error} what={t('errors.what.candidates')} />
+      )}
 
       {!query && !isPending && !isError && data?.length === 0 && (
-        <Typography>No candidates yet</Typography>
+        <Typography>{t('candidates.empty')}</Typography>
       )}
 
       {!query && !isPending && !isError && data && data.length > 0 && (
@@ -100,10 +106,10 @@ export function CandidatesPage() {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Email</TableCell>
-                <TableCell>Skills</TableCell>
-                <TableCell>Added</TableCell>
+                <TableCell>{t('candidates.colName')}</TableCell>
+                <TableCell>{t('candidates.colEmail')}</TableCell>
+                <TableCell>{t('candidates.colSkills')}</TableCell>
+                <TableCell>{t('candidates.colAdded')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -145,7 +151,9 @@ export function CandidatesPage() {
                           <Chip
                             size="small"
                             variant="outlined"
-                            label={`+${extraSkillCount}`}
+                            label={t('common.moreCount', {
+                              count: extraSkillCount,
+                            })}
                           />
                         )}
                       </Stack>

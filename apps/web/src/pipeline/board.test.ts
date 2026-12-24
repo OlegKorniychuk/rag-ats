@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplicationWithCandidateResponse } from '@rag-ats/shared';
-import { groupByStage, resolveDrop, STAGES } from './board';
+import { groupByStage, resolveDrop, stageLabel, STAGES } from './board';
 
 const candidate = {
   id: 'c1',
@@ -55,7 +55,7 @@ describe('STAGES', () => {
       'rejected',
       'hired',
     ]);
-    expect(STAGES.map((s) => s.label)).toEqual([
+    expect(STAGES.map((s) => stageLabel(s.id))).toEqual([
       'Applied',
       'Screened',
       'Interview',

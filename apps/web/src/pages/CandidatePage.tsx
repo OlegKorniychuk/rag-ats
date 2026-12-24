@@ -14,6 +14,8 @@ import {
   Typography,
 } from '@mui/material';
 import type { ParseStatus, VacancyResponse } from '@rag-ats/shared';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { NotFoundState } from '../components/NotFoundState';
 import { PageLoader } from '../components/PageLoader';
 import { QueryErrorAlert } from '../components/QueryErrorAlert';
@@ -25,22 +27,25 @@ import { ParseStatusChip } from '../candidates/ParseStatusChip';
 import { isParseInFlight } from '../candidates/parseStatus';
 import { useCandidate, useReparseCandidate } from '../candidates/queries';
 import { formatDate } from '../lib/format';
+import { translateApiError } from '../lib/apiErrors';
 import { errorMessage, isNotFound } from '../lib/errors';
 import { safeExternalUrl } from '../lib/safeUrl';
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+function formatSize(t: TFunction, bytes: number): string {
+  if (bytes < 1024 * 1024) {
+    return t('candidate.sizeKb', {
+      value: Math.max(1, Math.round(bytes / 1024)),
+    });
+  }
+  return t('candidate.sizeMb', { value: (bytes / (1024 * 1024)).toFixed(1) });
 }
 
-const PARSING = 'Parsing CV…';
-const NOT_FOUND = 'Not found in the CV';
-const PARSE_FAILED = 'Not available — the CV could not be parsed';
-
 /** What an empty profile field means depends on how far the parse got. */
-function emptyFieldText(status: ParseStatus): string {
-  if (isParseInFlight(status)) return PARSING;
-  return status === 'failed' ? PARSE_FAILED : NOT_FOUND;
+function emptyFieldText(t: TFunction, status: ParseStatus): string {
+  if (isParseInFlight(status)) return t('candidate.parsing');
+  return status === 'failed'
+    ? t('candidate.parseFailedField')
+    : t('candidate.notInCv');
 }
 
 function ExternalLink({
@@ -63,6 +68,7 @@ function ExternalLink({
 }
 
 export function CandidatePage() {
+  const { t } = useTranslation();
   const { id = '' } = useParams();
   const candidate = useCandidate(id);
   const reparse = useReparseCandidate(id);
@@ -71,7 +77,7 @@ export function CandidatePage() {
 
   const backLink = (
     <Link component={RouterLink} to="/candidates">
-      ← Candidates
+      {t('nav.backToCandidates')}
     </Link>
   );
 
@@ -83,16 +89,19 @@ export function CandidatePage() {
     if (isNotFound(candidate.error)) {
       return (
         <NotFoundState
-          title="Candidate not found"
+          title={t('candidate.notFound')}
           backTo="/candidates"
-          backLabel="← Candidates"
+          backLabel={t('nav.backToCandidates')}
         />
       );
     }
     return (
       <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
         {backLink}
-        <QueryErrorAlert error={candidate.error} what="this candidate" />
+        <QueryErrorAlert
+          error={candidate.error}
+          what={t('errors.what.thisCandidate')}
+        />
       </Stack>
     );
   }
@@ -114,7 +123,7 @@ export function CandidatePage() {
     parseError,
     createdAt,
   } = candidate.data;
-  const placeholder = emptyFieldText(parseStatus);
+  const placeholder = emptyFieldText(t, parseStatus);
 
   const openDialog = () =>
     setDialog((d) => ({ open: true, openCount: d.openCount + 1 }));
@@ -139,11 +148,11 @@ export function CandidatePage() {
           </Stack>
           <Link href={`mailto:${email}`}>{email}</Link>
           <Typography color="text.secondary">
-            Added {formatDate(createdAt)}
+            {t('candidate.added', { date: formatDate(createdAt) })}
           </Typography>
         </Stack>
         <Button variant="contained" onClick={openDialog}>
-          Add to vacancy
+          {t('candidate.addToVacancy')}
         </Button>
       </Stack>
 
@@ -157,11 +166,13 @@ export function CandidatePage() {
               disabled={reparse.isPending}
               onClick={() => reparse.mutate()}
             >
-              Retry parsing
+              {t('candidate.retryParsing')}
             </Button>
           }
         >
-          {parseError || 'Could not parse the CV'}
+          {parseError
+            ? translateApiError(parseError)
+            : t('apiErrors.parseFailed')}
           {reparse.isError && (
             <Typography variant="body2" sx={{ mt: 0.5 }}>
               {errorMessage(reparse.error)}
@@ -172,8 +183,8 @@ export function CandidatePage() {
 
       {(githubUrl || portfolioUrl) && (
         <Stack direction="row" spacing={2}>
-          <ExternalLink label="GitHub" value={githubUrl} />
-          <ExternalLink label="Portfolio" value={portfolioUrl} />
+          <ExternalLink label={t('common.sourceGithub')} value={githubUrl} />
+          <ExternalLink label={t('candidate.portfolio')} value={portfolioUrl} />
         </Stack>
       )}
 
@@ -185,11 +196,14 @@ export function CandidatePage() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          View CV
+          {t('candidate.viewCv')}
         </Button>
         <Typography color="text.secondary">
-          {cv.filename} · {formatSize(cv.sizeBytes)} · uploaded{' '}
-          {formatDate(cv.uploadedAt)}
+          {t('candidate.cvMeta', {
+            filename: cv.filename,
+            size: formatSize(t, cv.sizeBytes),
+            date: formatDate(cv.uploadedAt),
+          })}
         </Typography>
       </Stack>
 
@@ -199,7 +213,7 @@ export function CandidatePage() {
 
       <Paper sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
-          Summary
+          {t('candidate.summary')}
         </Typography>
         {summary ? (
           <Typography sx={{ whiteSpace: 'pre-wrap' }}>{summary}</Typography>
@@ -210,7 +224,7 @@ export function CandidatePage() {
 
       <Paper sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
-          Skills
+          {t('candidate.skills')}
         </Typography>
         {skills.length === 0 ? (
           <Typography color="text.secondary">{placeholder}</Typography>
@@ -225,7 +239,7 @@ export function CandidatePage() {
 
       <Paper sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
-          Experience
+          {t('candidate.experience')}
         </Typography>
         {experience ? (
           <Typography sx={{ whiteSpace: 'pre-wrap' }}>{experience}</Typography>
@@ -236,7 +250,7 @@ export function CandidatePage() {
 
       <Paper sx={{ p: 2 }}>
         <Typography variant="h6" gutterBottom>
-          Projects
+          {t('candidate.projects')}
         </Typography>
         {projects.length === 0 ? (
           <Typography color="text.secondary">{placeholder}</Typography>
@@ -265,7 +279,7 @@ export function CandidatePage() {
         onClose={(_event, reason) => {
           if (reason !== 'clickaway') setAdded(null);
         }}
-        message={added ? `Added to ${added.title}` : ''}
+        message={added ? t('candidate.addedToast', { title: added.title }) : ''}
         action={
           added && (
             <Button
@@ -274,7 +288,7 @@ export function CandidatePage() {
               component={RouterLink}
               to={`/vacancies/${encodeURIComponent(added.id)}`}
             >
-              View pipeline
+              {t('candidate.viewPipeline')}
             </Button>
           )
         }

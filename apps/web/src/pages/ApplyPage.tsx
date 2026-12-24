@@ -5,9 +5,12 @@ import { ApplicationForm } from '../apply/ApplicationForm';
 import { PageLoader } from '../components/PageLoader';
 import { Alert, Box, Container, Paper, Typography } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
+import { errorMessage } from '../lib/errors';
 
 export function ApplyPage() {
+  const { t } = useTranslation();
   const { token = '' } = useParams();
   const queryClient = useQueryClient();
   const [submittedName, setSubmittedName] = useState<string | null>(null);
@@ -23,7 +26,7 @@ export function ApplyPage() {
         color="text.secondary"
         sx={{ display: 'block', mb: 2 }}
       >
-        RAG-ATS
+        {t('common.appName')}
       </Typography>
 
       <Paper sx={{ p: 4 }}>
@@ -31,12 +34,12 @@ export function ApplyPage() {
 
         {isError &&
           (error instanceof ApiError && error.status === 404 ? (
-            <Alert severity="warning">
-              This application link is invalid or has expired
-            </Alert>
+            <Alert severity="warning">{t('apply.invalidLink')}</Alert>
           ) : (
             <Alert severity="error">
-              Could not load this vacancy: {error.message}
+              {t('apply.couldNotLoadVacancy', {
+                message: errorMessage(error),
+              })}
             </Alert>
           ))}
 
@@ -44,7 +47,7 @@ export function ApplyPage() {
           <Box>
             <Typography variant="h4">{data.title}</Typography>
             <Typography variant="h6" sx={{ mt: 3 }}>
-              Requirements
+              {t('apply.requirements')}
             </Typography>
             <Typography sx={{ whiteSpace: 'pre-wrap' }}>
               {data.requirements}
@@ -52,14 +55,14 @@ export function ApplyPage() {
 
             {data.status === 'closed' && (
               <Alert severity="info" sx={{ mt: 3 }}>
-                This vacancy is no longer accepting applications
+                {t('apply.closed')}
               </Alert>
             )}
 
             {data.status === 'open' &&
               (submittedName ? (
                 <Alert severity="success" sx={{ mt: 3 }}>
-                  Application submitted — thanks, {submittedName}!
+                  {t('apply.submitted', { name: submittedName })}
                 </Alert>
               ) : (
                 <Box sx={{ mt: 3 }}>

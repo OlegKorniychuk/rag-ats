@@ -13,7 +13,10 @@ import {
   TextField,
 } from '@mui/material';
 import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api/client';
+import { translateApiErrors } from '../lib/apiErrors';
+import { fieldError } from '../lib/fieldError';
 import { vacancySchema, type VacancyFormValues } from './schema';
 import { useCreateVacancy, useUpdateVacancy } from './queries';
 import { changesCriteria } from './rescore';
@@ -45,6 +48,7 @@ interface VacancyFormProps {
 }
 
 function VacancyForm({ vacancy, onClose, onSaved }: VacancyFormProps) {
+  const { t } = useTranslation();
   const [formError, setFormError] = useState<string | null>(null);
   const createVacancy = useCreateVacancy();
   const updateVacancy = useUpdateVacancy();
@@ -78,62 +82,64 @@ function VacancyForm({ vacancy, onClose, onSaved }: VacancyFormProps) {
         });
         onSaved(
           changesCriteria(vacancy, values) && vacancy.status === 'open'
-            ? 'Vacancy updated · re-scoring applicants'
-            : 'Vacancy updated',
+            ? t('vacancies.updatedRescoring')
+            : t('vacancies.updated'),
         );
       } else {
         await createVacancy.mutateAsync(values);
-        onSaved('Vacancy created');
+        onSaved(t('vacancies.created'));
       }
     } catch (error) {
       setFormError(
         error instanceof ApiError
-          ? error.message
-          : 'Could not reach the server',
+          ? translateApiErrors(error.messages)
+          : t('errors.couldNotReachServer'),
       );
     }
   });
 
   const submitLabel = vacancy
     ? isSubmitting
-      ? 'Saving…'
-      : 'Save'
+      ? t('common.saving')
+      : t('common.save')
     : isSubmitting
-      ? 'Creating…'
-      : 'Create';
+      ? t('common.creating')
+      : t('common.create');
 
   return (
     <Box component="form" onSubmit={onSubmit} noValidate>
-      <DialogTitle>{vacancy ? 'Edit vacancy' : 'New vacancy'}</DialogTitle>
+      <DialogTitle>
+        {vacancy ? t('vacancies.edit') : t('vacancies.new')}
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {formError && <Alert severity="error">{formError}</Alert>}
           <TextField
-            label="Title"
+            label={t('vacancies.fieldTitle')}
             error={!!errors.title}
-            helperText={errors.title?.message}
+            helperText={fieldError(t, errors.title?.message)}
             {...register('title')}
           />
           <TextField
-            label="Requirements"
+            label={t('vacancies.fieldRequirements')}
             multiline
             minRows={4}
             error={!!errors.requirements}
-            helperText={errors.requirements?.message}
+            helperText={fieldError(t, errors.requirements?.message)}
             {...register('requirements')}
           />
           {vacancy && criteriaChanged && (
             <Alert severity="info">
               {vacancy.status === 'open'
-                ? 'Saving will re-score every applicant against the new requirements.'
-                : "This vacancy is closed: applicants' scores will be marked outdated and re-scored when you reopen it."}
+                ? t('vacancies.rescoreOpen')
+                : t('vacancies.rescoreClosed')}
             </Alert>
           )}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={isSubmitting}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" variant="contained" disabled={isSubmitting}>
           {submitLabel}

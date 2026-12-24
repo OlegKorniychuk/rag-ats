@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react';
 import type { ApplicationWithCandidateResponse } from '@rag-ats/shared';
 import { Box, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
 import { useDraggable } from '@dnd-kit/core';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { AddedFromPoolIcon } from '../candidates/AddedFromPoolIcon';
 import { ParseStatusChip } from '../candidates/ParseStatusChip';
@@ -15,6 +16,7 @@ interface ApplicationCardProps {
 }
 
 function CardBody({ application, onOpenScore }: ApplicationCardProps) {
+  const { t } = useTranslation();
   const { skills } = application.candidate;
   const visibleSkills = skills.slice(0, MAX_VISIBLE_SKILLS);
   const extraCount = skills.length - visibleSkills.length;
@@ -55,7 +57,11 @@ function CardBody({ application, onOpenScore }: ApplicationCardProps) {
             <Chip key={skill} label={skill} size="small" />
           ))}
           {extraCount > 0 && (
-            <Chip label={`+${extraCount}`} size="small" variant="outlined" />
+            <Chip
+              label={t('common.moreCount', { count: extraCount })}
+              size="small"
+              variant="outlined"
+            />
           )}
         </Stack>
       )}

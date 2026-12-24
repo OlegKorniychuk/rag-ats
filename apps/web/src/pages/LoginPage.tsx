@@ -12,13 +12,17 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 import { getMe, login } from '../api/auth';
 import { ApiError } from '../api/client';
 import { loginSchema, type LoginFormValues } from '../auth/schemas';
 import { useSessionStore } from '../auth/sessionStore';
+import { translateApiErrors } from '../lib/apiErrors';
+import { fieldError } from '../lib/fieldError';
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -39,11 +43,11 @@ export function LoginPage() {
       if (error instanceof ApiError) {
         setFormError(
           error.status === 401
-            ? 'Invalid email or password'
-            : error.messages.join(', '),
+            ? t('apiErrors.invalidCredentials')
+            : translateApiErrors(error.messages),
         );
       } else {
-        setFormError('Could not reach the server');
+        setFormError(t('errors.couldNotReachServer'));
       }
     }
   });
@@ -56,29 +60,29 @@ export function LoginPage() {
       <Card sx={{ width: '100%', p: 4 }}>
         <Box component="form" noValidate onSubmit={onSubmit}>
           <Stack spacing={2}>
-            <Typography variant="h4">Log in</Typography>
+            <Typography variant="h4">{t('auth.logIn')}</Typography>
             {formError && <Alert severity="error">{formError}</Alert>}
             <TextField
-              label="Email"
+              label={t('common.email')}
               type="email"
               autoComplete="email"
               error={!!errors.email}
-              helperText={errors.email?.message}
+              helperText={fieldError(t, errors.email?.message)}
               {...register('email')}
             />
             <TextField
-              label="Password"
+              label={t('auth.password')}
               type="password"
               autoComplete="current-password"
               error={!!errors.password}
-              helperText={errors.password?.message}
+              helperText={fieldError(t, errors.password?.message)}
               {...register('password')}
             />
             <Button type="submit" variant="contained" disabled={isSubmitting}>
-              {isSubmitting ? 'Logging in…' : 'Log in'}
+              {isSubmitting ? t('auth.loggingIn') : t('auth.logIn')}
             </Button>
             <MuiLink component={RouterLink} to="/register">
-              Create an account
+              {t('auth.createAnAccount')}
             </MuiLink>
           </Stack>
         </Box>

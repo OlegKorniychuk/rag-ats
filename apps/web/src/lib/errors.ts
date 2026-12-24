@@ -1,4 +1,6 @@
 import { ApiError } from '../api/client';
+import { i18n } from '../i18n';
+import { translateApiErrors } from './apiErrors';
 
 export function isNotFound(error: unknown): boolean {
   return (
@@ -7,9 +9,9 @@ export function isNotFound(error: unknown): boolean {
 }
 
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
+  if (error instanceof ApiError) return translateApiErrors(error.messages);
   // fetch throws TypeError for network failures (offline, CORS, DNS, etc.)
-  if (error instanceof TypeError) return 'Could not reach the server';
+  if (error instanceof TypeError) return i18n.t('errors.couldNotReachServer');
   if (error instanceof Error) return error.message;
-  return 'Something went wrong';
+  return i18n.t('errors.somethingWentWrong');
 }

@@ -1,8 +1,9 @@
 import type { ApplicationWithCandidateResponse } from '@rag-ats/shared';
 import { Chip, Paper, Stack, Typography } from '@mui/material';
 import { useDroppable } from '@dnd-kit/core';
+import { useTranslation } from 'react-i18next';
 import { ApplicationCard } from './ApplicationCard';
-import type { Stage } from './board';
+import { stageLabel, type Stage } from './board';
 
 interface PipelineColumnProps {
   stage: Stage;
@@ -15,14 +16,16 @@ export function PipelineColumn({
   applications,
   onOpenScore,
 }: PipelineColumnProps) {
+  const { t } = useTranslation();
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
+  const label = stageLabel(stage.id);
 
   return (
     <Paper
       ref={setNodeRef}
       variant="outlined"
       role="region"
-      aria-label={stage.label}
+      aria-label={label}
       sx={{
         flex: '1 1 0',
         minWidth: 0,
@@ -37,13 +40,13 @@ export function PipelineColumn({
         direction="row"
         sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}
       >
-        <Typography variant="subtitle2">{stage.label}</Typography>
+        <Typography variant="subtitle2">{label}</Typography>
         <Chip size="small" label={applications.length} />
       </Stack>
       <Stack spacing={1}>
         {applications.length === 0 && (
           <Typography variant="body2" color="text.secondary">
-            No applicants
+            {t('pipeline.noApplicants')}
           </Typography>
         )}
         {applications.map((application) => (

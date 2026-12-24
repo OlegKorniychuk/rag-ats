@@ -1,12 +1,6 @@
 import type { ParseStatus } from '@rag-ats/shared';
 import { Chip, CircularProgress } from '@mui/material';
-
-const LABELS = {
-  pending: 'Pending',
-  parsing: 'Parsing…',
-  parsed: 'Parsed',
-  failed: 'Failed',
-} satisfies Record<ParseStatus, string>;
+import { useTranslation } from 'react-i18next';
 
 const COLORS = {
   pending: 'default',
@@ -24,11 +18,13 @@ export function ParseStatusChip({
   status,
   showParsed = false,
 }: ParseStatusChipProps) {
+  const { t } = useTranslation();
   if (status === 'parsed' && !showParsed) return null;
+  const label = t(`candidates.parse.${status}`);
   return (
     <Chip
       size="small"
-      label={LABELS[status]}
+      label={label}
       color={COLORS[status]}
       variant={status === 'pending' ? 'outlined' : 'filled'}
       icon={
@@ -36,7 +32,7 @@ export function ParseStatusChip({
           <CircularProgress size={12} color="inherit" />
         ) : undefined
       }
-      aria-label={`CV parsing: ${LABELS[status]}`}
+      aria-label={t('candidates.parse.aria', { status: label })}
     />
   );
 }

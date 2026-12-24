@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADDED_FROM_POOL_LABEL, AddedFromPoolIcon } from './AddedFromPoolIcon';
+import { AddedFromPoolIcon } from './AddedFromPoolIcon';
+
+const ADDED_FROM_POOL_LABEL = 'Added from the candidate pool';
 
 describe('AddedFromPoolIcon', () => {
   it('is labelled for screen readers and explains itself on hover', async () => {

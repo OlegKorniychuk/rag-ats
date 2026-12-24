@@ -1,11 +1,10 @@
 import type { AuthUserResponse } from '@rag-ats/shared';
-import { ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { type SessionStatus, useSessionStore } from '../auth/sessionStore';
 import { routes } from '../router';
-import { theme } from '../theme';
+import { LocalizedThemeProvider } from '../i18n/LocalizedThemeProvider';
 
 interface RenderAppOptions {
   route?: string;
@@ -21,11 +20,11 @@ export function renderApp({ route = '/', session }: RenderAppOptions = {}) {
   const router = createMemoryRouter(routes, { initialEntries: [route] });
 
   const result = render(
-    <ThemeProvider theme={theme}>
+    <LocalizedThemeProvider>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
-    </ThemeProvider>,
+    </LocalizedThemeProvider>,
   );
 
   return { ...result, router };

@@ -12,13 +12,17 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 import { getMe, login, register as registerRequest } from '../api/auth';
 import { ApiError } from '../api/client';
 import { registerSchema, type RegisterFormValues } from '../auth/schemas';
 import { useSessionStore } from '../auth/sessionStore';
+import { translateApiErrors } from '../lib/apiErrors';
+import { fieldError } from '../lib/fieldError';
 
 export function RegisterPage() {
+  const { t } = useTranslation();
   const [formError, setFormError] = useState<string | null>(null);
   const [accountCreated, setAccountCreated] = useState(false);
   const {
@@ -38,11 +42,11 @@ export function RegisterPage() {
       await registerRequest({ email: values.email, password: values.password });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        setError('email', { message: 'Email already registered' });
+        setError('email', { message: t('apiErrors.emailRegistered') });
       } else if (error instanceof ApiError) {
-        setFormError(error.messages.join(', '));
+        setFormError(translateApiErrors(error.messages));
       } else {
-        setFormError('Could not reach the server');
+        setFormError(t('errors.couldNotReachServer'));
       }
       return;
     }
@@ -64,45 +68,47 @@ export function RegisterPage() {
       <Card sx={{ width: '100%', p: 4 }}>
         <Box component="form" noValidate onSubmit={onSubmit}>
           <Stack spacing={2}>
-            <Typography variant="h4">Register</Typography>
+            <Typography variant="h4">{t('auth.register')}</Typography>
             {formError && <Alert severity="error">{formError}</Alert>}
             {accountCreated && (
               <Alert severity="info">
-                Account created — please log in.{' '}
+                {t('auth.accountCreated')}{' '}
                 <MuiLink component={RouterLink} to="/login">
-                  Log in
+                  {t('auth.logIn')}
                 </MuiLink>
               </Alert>
             )}
             <TextField
-              label="Email"
+              label={t('common.email')}
               type="email"
               autoComplete="email"
               error={!!errors.email}
-              helperText={errors.email?.message}
+              helperText={fieldError(t, errors.email?.message)}
               {...register('email')}
             />
             <TextField
-              label="Password"
+              label={t('auth.password')}
               type="password"
               autoComplete="new-password"
               error={!!errors.password}
-              helperText={errors.password?.message}
+              helperText={fieldError(t, errors.password?.message)}
               {...register('password')}
             />
             <TextField
-              label="Confirm password"
+              label={t('auth.confirmPassword')}
               type="password"
               autoComplete="new-password"
               error={!!errors.confirmPassword}
-              helperText={errors.confirmPassword?.message}
+              helperText={fieldError(t, errors.confirmPassword?.message)}
               {...register('confirmPassword')}
             />
             <Button type="submit" variant="contained" disabled={isSubmitting}>
-              {isSubmitting ? 'Creating account…' : 'Create account'}
+              {isSubmitting
+                ? t('auth.creatingAccount')
+                : t('auth.createAccount')}
             </Button>
             <MuiLink component={RouterLink} to="/login">
-              Already have an account? Log in
+              {t('auth.haveAccount')}
             </MuiLink>
           </Stack>
         </Box>

@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
+import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '../components/QueryErrorAlert';
 import { QuoteBlock } from '../components/QuoteBlock';
 import { errorMessage } from '../lib/errors';
@@ -36,6 +37,7 @@ const visuallyHidden = {
 } as const;
 
 function CriterionChip({ criterion }: { criterion: CriterionMatch }) {
+  const { t } = useTranslation();
   const { matched, importance } = criterion;
   return (
     <Chip
@@ -55,11 +57,11 @@ function CriterionChip({ criterion }: { criterion: CriterionMatch }) {
           {criterion.criterion}
           {importance === 'must' && (
             <Box component="strong" sx={{ ml: 0.5 }}>
-              (must)
+              {t('matches.must')}
             </Box>
           )}
           <Box component="span" sx={visuallyHidden}>
-            {matched ? ', matched' : ', not matched'}
+            {matched ? t('matches.matched') : t('matches.notMatched')}
           </Box>
         </>
       }
@@ -74,6 +76,7 @@ interface MatchCardProps {
 }
 
 function MatchCard({ vacancyId, match, onAdded }: MatchCardProps) {
+  const { t } = useTranslation();
   const { candidate, criteria, snippets } = match;
   const add = useAddMatch(vacancyId, () => onAdded(candidate.name));
   const matchedCount = criteria.filter((c) => c.matched).length;
@@ -101,7 +104,10 @@ function MatchCard({ vacancyId, match, onAdded }: MatchCardProps) {
               <Chip
                 size="small"
                 color="primary"
-                label={`${matchedCount} of ${criteria.length} criteria`}
+                label={t('matches.criteriaCount', {
+                  matched: matchedCount,
+                  total: criteria.length,
+                })}
               />
             )}
           </Stack>
@@ -114,10 +120,10 @@ function MatchCard({ vacancyId, match, onAdded }: MatchCardProps) {
                 <CircularProgress size={14} color="inherit" />
               ) : undefined
             }
-            aria-label={`Add ${candidate.name}`}
+            aria-label={t('matches.addName', { name: candidate.name })}
             onClick={() => add.mutate(candidate.id)}
           >
-            {add.isPending ? 'Adding…' : 'Add'}
+            {add.isPending ? t('common.adding') : t('common.add')}
           </Button>
         </Stack>
 
@@ -128,7 +134,7 @@ function MatchCard({ vacancyId, match, onAdded }: MatchCardProps) {
         {criteria.length > 0 && (
           <Stack
             component="ul"
-            aria-label={`Criteria for ${candidate.name}`}
+            aria-label={t('matches.criteriaFor', { name: candidate.name })}
             direction="row"
             sx={{ m: 0, p: 0, listStyle: 'none', flexWrap: 'wrap', gap: 0.5 }}
           >
@@ -154,7 +160,7 @@ function MatchCard({ vacancyId, match, onAdded }: MatchCardProps) {
               <Chip
                 size="small"
                 variant="outlined"
-                label={`+${extraSkillCount}`}
+                label={t('common.moreCount', { count: extraSkillCount })}
               />
             )}
           </Stack>
@@ -169,7 +175,9 @@ function MatchCard({ vacancyId, match, onAdded }: MatchCardProps) {
             <Stack key={index} spacing={0.5}>
               {forCriterion && (
                 <Typography variant="caption" color="text.secondary">
-                  For: {forCriterion.criterion}
+                  {t('matches.forCriterion', {
+                    criterion: forCriterion.criterion,
+                  })}
                 </Typography>
               )}
               <QuoteBlock quote={snippet} clamp />
@@ -188,10 +196,13 @@ interface MatchesBodyProps {
 }
 
 function MatchesBody({ vacancyId, open, onAdded }: MatchesBodyProps) {
+  const { t } = useTranslation();
   const matches = useVacancyMatches(vacancyId, { enabled: open });
 
   if (matches.isError) {
-    return <QueryErrorAlert error={matches.error} what="matches" />;
+    return (
+      <QueryErrorAlert error={matches.error} what={t('errors.what.matches')} />
+    );
   }
   if (!matches.data) {
     return (
@@ -201,22 +212,18 @@ function MatchesBody({ vacancyId, open, onAdded }: MatchesBodyProps) {
         sx={{ alignItems: 'center', gap: 1.5 }}
       >
         <CircularProgress size={20} />
-        <Typography color="text.secondary">Finding matches…</Typography>
+        <Typography color="text.secondary">{t('matches.finding')}</Typography>
       </Stack>
     );
   }
   if (matches.data.matches.length === 0) {
-    return (
-      <Typography color="text.secondary">
-        No pool candidates match this vacancy yet.
-      </Typography>
-    );
+    return <Typography color="text.secondary">{t('matches.empty')}</Typography>;
   }
 
   return (
     <Stack
       component="ul"
-      aria-label="Matches"
+      aria-label={t('matches.list')}
       spacing={2}
       sx={{ m: 0, p: 0, listStyle: 'none' }}
     >
@@ -245,6 +252,7 @@ export function MatchesDrawer({
   onClose,
   onAdded,
 }: MatchesDrawerProps) {
+  const { t } = useTranslation();
   return (
     <Drawer
       anchor="right"
@@ -258,14 +266,13 @@ export function MatchesDrawer({
         <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
           <Stack sx={{ flex: 1, minWidth: 0 }} spacing={0.5}>
             <Typography variant="h5" component="h2">
-              Matches from the candidate pool
+              {t('matches.title')}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Ranked by how closely each candidate&apos;s CV and GitHub match
-              the requirements. Added candidates are scored like applicants.
+              {t('matches.description')}
             </Typography>
           </Stack>
-          <IconButton aria-label="Close matches" onClick={onClose}>
+          <IconButton aria-label={t('matches.close')} onClick={onClose}>
             <CloseIcon />
           </IconButton>
         </Stack>
